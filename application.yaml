@@ -1,0 +1,111 @@
+# High-Throughput Fan-Out Engine Configuration
+
+# Source Configuration
+source:
+  type: CSV  # Supported: CSV, JSONL, FIXED_WIDTH
+  filePath: sample-data/test-data.csv
+  batchSize: 1000  # Records to process per batch
+  
+  # CSV-specific settings
+  csvConfig:
+    delimiter: ","
+    hasHeader: true
+    
+  # Fixed-Width specific settings
+  fixedWidthConfig:
+    fieldLengths: [10, 20, 15, 30]
+    fieldNames: [id, name, email, timestamp]
+
+# Sink Configurations
+sinks:
+  # REST API Sink
+  - name: rest-api-sink
+    enabled: true
+    type: REST_API
+    endpoint: http://localhost:8080/api/records
+    format: JSON  # Supported: JSON, XML
+    rateLimit: 500  # requests per second
+    retryConfig:
+      maxRetries: 3
+      initialDelay: 1000  # milliseconds
+      maxDelay: 30000
+      backoffMultiplier: 2.0
+    
+  # gRPC Sink
+  - name: grpc-sink
+    enabled: true
+    type: GRPC
+    endpoint: localhost:9090
+    format: PROTOBUF
+    rateLimit: 1000
+    retryConfig:
+      maxRetries: 3
+      initialDelay: 500
+      maxDelay: 15000
+      backoffMultiplier: 2.0
+    
+  # Message Queue Sink
+  - name: mq-sink
+    enabled: true
+    type: MESSAGE_QUEUE
+    endpoint: localhost:5672
+    queueName: fanout-queue
+    format: AVRO
+    rateLimit: 2000
+    retryConfig:
+      maxRetries: 5
+      initialDelay: 1000
+      maxDelay: 60000
+      backoffMultiplier: 2.0
+    
+  # Wide-Column Database Sink
+  - name: cassandra-sink
+    enabled: true
+    type: WIDE_COLUMN_DB
+    endpoint: localhost:9042
+    keyspace: fanout_data
+    table: records
+    format: JSON
+    rateLimit: 800
+    retryConfig:
+      maxRetries: 3
+      initialDelay: 2000
+      maxDelay: 30000
+      backoffMultiplier: 2.0
+
+# Processing Configuration
+processing:
+  # Virtual Thread Configuration
+  virtualThreads:
+    enabled: true
+    maxConcurrentTasks: 10000
+    
+  # Backpressure Configuration
+  backpressure:
+    enabled: true
+    maxQueueSize: 10000
+    blockingTimeout: 5000  # milliseconds
+    
+  # Dead Letter Queue Configuration
+  deadLetterQueue:
+    enabled: true
+    path: dlq/failed-records.jsonl
+    maxSize: 100000  # maximum failed records to store
+
+# Monitoring Configuration
+monitoring:
+  enabled: true
+  updateInterval: 5  # seconds
+  metricsEnabled: true
+  logLevel: INFO  # DEBUG, INFO, WARN, ERROR
+
+# Memory Configuration
+memory:
+  heapSize: 512m
+  gcLogging: false
+  
+# Performance Tuning
+performance:
+  ioThreads: 4
+  compressionEnabled: false
+  bufferSize: 8192  # bytes
